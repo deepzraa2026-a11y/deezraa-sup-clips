@@ -7,6 +7,7 @@ const LINKS = [
   { to: "/", label: "Home", end: true },
   { to: "/browse", label: "Browse Scene Packs", end: false },
   { to: "/about", label: "About", end: true },
+  { to: "/admin", label: "Admin", end: true },
 ];
 
 export function Navbar() {

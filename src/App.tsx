@@ -4,6 +4,7 @@ import Home from "@/views/Home";
 import Browse from "@/views/Browse";
 import PackDetails from "@/views/PackDetails";
 import About from "@/views/About";
+import Admin from "@/views/Admin";
 import NotFound from "@/views/NotFound";
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="scene-packs" element={<Browse />} />
         <Route path="scene-packs/:slug" element={<PackDetails />} />
         <Route path="about" element={<About />} />
+        <Route path="admin" element={<Admin />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
