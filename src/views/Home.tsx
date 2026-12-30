@@ -7,8 +7,7 @@ import { formatNumber } from "@/lib/format";
 import { LogoMark } from "@/components/ui/Logo";
 import { SceneCard } from "@/components/ui/SceneCard";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { CardSkeletonGrid, EmptyState, ErrorState, SetupNotice } from "@/components/ui/States";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { CardSkeletonGrid, EmptyState, ErrorState } from "@/components/ui/States";
 
 export default function Home() {
   useSeo({});
@@ -47,7 +46,7 @@ export default function Home() {
             <Link to="/about" className="btn btn-glass btn-lg">About DEEZRAA</Link>
           </div>
 
-          {isSupabaseConfigured && data && data.totalPacks > 0 && (
+          {data && data.totalPacks > 0 && (
             <dl className="reveal glass mt-14 grid w-full max-w-lg grid-cols-3 divide-x divide-white/10 rounded-3xl py-5 [animation-delay:480ms]">
               {[
                 ["Scene packs", data.totalPacks],
@@ -70,10 +69,8 @@ export default function Home() {
 
       {/* --------------------------- CONTENT ------------------------------ */}
       <div id="featured" className="mx-auto max-w-7xl space-y-24 px-5 sm:px-8">
-        <SetupNotice />
-
-        {loading && isSupabaseConfigured && <CardSkeletonGrid count={4} />}
-        {error && isSupabaseConfigured && <ErrorState message={error} onRetry={reload} />}
+        {loading && <CardSkeletonGrid count={4} />}
+        {error && <ErrorState message={error} onRetry={reload} />}
 
         {data && data.totalPacks === 0 && (
           <EmptyState

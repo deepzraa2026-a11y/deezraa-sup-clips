@@ -1,17 +1,37 @@
-import { assertConfigured, supabase } from "@/lib/supabase";
+import { CATEGORIES, SCENE_PACKS } from "@/data/scenePacks";
+import { detectDownloadType } from "@/lib/download";
 import type { Category, ScenePack, SortKey } from "@/lib/types";
 
-const PACK_SELECT = "*, category:categories(id,name,slug)";
+const categoryMap = new Map<string, Category>(CATEGORIES.map((c) => [c.id, c]));
 
-function fail(error: { message: string } | null): never {
-  throw new Error(error?.message || "Something went wrong. Please try again.");
-}
+const ALL_PACKS: ScenePack[] = SCENE_PACKS.map((p) => {
+  const cat = p.category_id ? categoryMap.get(p.category_id) ?? null : null;
+  const isoDate = `${p.upload_date}T00:00:00Z`;
+  return {
+    id: p.id,
+    title: p.title,
+    slug: p.slug,
+    movie_name: p.movie_name,
+    description: p.description,
+    category_id: cat ? cat.id : null,
+    thumbnail_url: p.thumbnail_url,
+    download_type: detectDownloadType(p.file_url),
+    file_url: p.file_url,
+    file_size_label: p.file_size_label ?? null,
+    item_count: p.item_count ?? null,
+    item_type: p.item_type ?? "clips",
+    status: p.status ?? "published",
+    is_featured: p.is_featured ?? false,
+    upload_date: p.upload_date,
+    downloads: p.downloads ?? 0,
+    created_at: isoDate,
+    updated_at: isoDate,
+    category: cat ? { id: cat.id, name: cat.name, slug: cat.slug } : null,
+  };
+}).filter((p) => p.status === "published");
 
 export async function listCategories(): Promise<Category[]> {
-  assertConfigured();
-  const { data, error } = await supabase.from("categories").select("*").order("name", { ascending: true });
-  if (error) fail(error);
-  return (data ?? []) as Category[];
+  return [...CATEGORIES].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export interface PackQuery {
@@ -22,36 +42,28 @@ export interface PackQuery {
   pageSize?: number;
 }
 
-/** Strips characters that have meaning inside PostgREST filter strings. */
-function sanitizeSearch(s: string): string {
-  return s.replace(/[,()%*\\:"']/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
-}
-
 export async function queryPacks(q: PackQuery): Promise<{ data: ScenePack[]; count: number }> {
-  assertConfigured();
   const pageSize = q.pageSize ?? 12;
   const page = Math.max(1, q.page ?? 1);
-  let query = supabase.from("scene_packs").select(PACK_SELECT, { count: "exact" }).eq("status", "published");
+  const term = (q.search ?? "").trim().toLowerCase();
 
-  const search = q.search ? sanitizeSearch(q.search) : "";
-  if (search) query = query.or(`title.ilike.%${search}%,movie_name.ilike.%${search}%,description.ilike.%${search}%`);
-  if (q.categoryId) query = query.eq("category_id", q.categoryId);
+  let list = ALL_PACKS.filter((p) => {
+    if (q.categoryId && p.category_id !== q.categoryId) return false;
+    if (term) {
+      const hay = `${p.title} ${p.movie_name} ${p.description} ${p.category?.name ?? ""}`.toLowerCase();
+      if (!hay.includes(term)) return false;
+    }
+    return true;
+  });
 
-  switch (q.sort) {
-    case "oldest":
-      query = query.order("upload_date", { ascending: true }).order("created_at", { ascending: true });
-      break;
-    case "popular":
-      query = query.order("downloads", { ascending: false }).order("upload_date", { ascending: false });
-      break;
-    default:
-      query = query.order("upload_date", { ascending: false }).order("created_at", { ascending: false });
-  }
+  list = [...list].sort((a, b) => {
+    if (q.sort === "oldest") return a.upload_date.localeCompare(b.upload_date);
+    if (q.sort === "popular") return (b.downloads - a.downloads) || b.upload_date.localeCompare(a.upload_date);
+    return b.upload_date.localeCompare(a.upload_date);
+  });
 
   const from = (page - 1) * pageSize;
-  const { data, error, count } = await query.range(from, from + pageSize - 1);
-  if (error) fail(error);
-  return { data: (data ?? []) as ScenePack[], count: count ?? 0 };
+  return { data: list.slice(from, from + pageSize), count: list.length };
 }
 
 export interface HomeData {
@@ -64,61 +76,34 @@ export interface HomeData {
 }
 
 export async function fetchHome(): Promise<HomeData> {
-  assertConfigured();
-  const base = () => supabase.from("scene_packs").select(PACK_SELECT).eq("status", "published");
-  const [featured, latest, popular, stats, cats] = await Promise.all([
-    base().eq("is_featured", true).order("upload_date", { ascending: false }).limit(3),
-    base().order("upload_date", { ascending: false }).order("created_at", { ascending: false }).limit(8),
-    base().gt("downloads", 0).order("downloads", { ascending: false }).limit(4),
-    supabase.from("scene_packs").select("downloads").eq("status", "published"),
-    supabase.from("categories").select("id", { count: "exact", head: true }),
-  ]);
-  for (const r of [featured, latest, popular, stats, cats]) if (r.error) fail(r.error);
-  const rows = (stats.data ?? []) as { downloads: number }[];
+  const byLatest = [...ALL_PACKS].sort((a, b) => b.upload_date.localeCompare(a.upload_date));
+  const byPopular = [...ALL_PACKS]
+    .filter((p) => p.downloads > 0)
+    .sort((a, b) => (b.downloads - a.downloads) || b.upload_date.localeCompare(a.upload_date));
+
   return {
-    featured: (featured.data ?? []) as ScenePack[],
-    latest: (latest.data ?? []) as ScenePack[],
-    popular: (popular.data ?? []) as ScenePack[],
-    totalPacks: rows.length,
-    totalDownloads: rows.reduce((a, r) => a + (r.downloads || 0), 0),
-    totalCategories: cats.count ?? 0,
+    featured: byLatest.filter((p) => p.is_featured).slice(0, 3),
+    latest: byLatest.slice(0, 8),
+    popular: byPopular.slice(0, 4),
+    totalPacks: ALL_PACKS.length,
+    totalDownloads: ALL_PACKS.reduce((sum, p) => sum + p.downloads, 0),
+    totalCategories: CATEGORIES.length,
   };
 }
 
 export async function getPackBySlug(slug: string): Promise<ScenePack | null> {
-  assertConfigured();
-  const { data, error } = await supabase
-    .from("scene_packs")
-    .select(PACK_SELECT)
-    .eq("slug", slug)
-    .eq("status", "published")
-    .maybeSingle();
-  if (error) fail(error);
-  return (data as ScenePack | null) ?? null;
+  return ALL_PACKS.find((p) => p.slug === slug) ?? null;
 }
 
 export async function getRelatedPacks(pack: ScenePack, limit = 4): Promise<ScenePack[]> {
-  assertConfigured();
-  const filters = [`movie_name.eq.${pack.movie_name.replace(/[,()"]/g, " ")}`];
-  if (pack.category_id) filters.push(`category_id.eq.${pack.category_id}`);
-  const { data, error } = await supabase
-    .from("scene_packs")
-    .select(PACK_SELECT)
-    .eq("status", "published")
-    .neq("id", pack.id)
-    .or(filters.join(","))
-    .order("downloads", { ascending: false })
-    .order("upload_date", { ascending: false })
-    .limit(limit);
-  if (error) fail(error);
-  return (data ?? []) as ScenePack[];
+  return ALL_PACKS.filter(
+    (p) => p.id !== pack.id && (p.movie_name === pack.movie_name || (pack.category_id && p.category_id === pack.category_id)),
+  )
+    .sort((a, b) => (b.downloads - a.downloads) || b.upload_date.localeCompare(a.upload_date))
+    .slice(0, limit);
 }
 
-/** Fire-and-forget download counter (server-side validated via RPC). */
-export function recordDownload(packId: string): void {
-  if (!packId) return;
-  void supabase.rpc("record_download", { p_pack_id: packId }).then(
-    () => undefined,
-    () => undefined,
-  );
+/** No-op in static mode (no backend database). */
+export function recordDownload(_packId: string): void {
+  // Static site: downloads go straight to Telegram / Drive without backend tracking.
 }

@@ -1,6 +1,7 @@
 import { Download, LinkIcon } from "lucide-react";
-import { getDownloadHref } from "@/lib/download";
+import { getDownloadHref, isTelegramUrl } from "@/lib/download";
 import { recordDownload } from "@/lib/api";
+import { TelegramIcon } from "@/components/ui/Icons";
 import type { ScenePack } from "@/lib/types";
 
 interface Props {
@@ -11,20 +12,22 @@ interface Props {
 }
 
 /**
- * A real <a> link (not a script-driven navigation) so downloads work on desktop and
- * on mobile browsers that block popups. The counter fires in the background.
+ * A real <a> link so downloads open cleanly in Telegram or Google Drive on desktop and mobile.
  */
-export function DownloadButton({ pack, size = "md", className = "", label = "Download" }: Props) {
+export function DownloadButton({ pack, size = "md", className = "", label }: Props) {
   const href = pack.status === "published" ? getDownloadHref(pack) : null;
+  const telegram = isTelegramUrl(pack.file_url);
   const sizeCls = size === "sm" ? "btn-sm" : size === "lg" ? "btn-lg" : "";
 
   if (!href) {
     return (
-      <button type="button" disabled title="This download link is currently unavailable" className={`btn btn-glass ${sizeCls} ${className}`}>
-        <LinkIcon className="h-4 w-4" /> Link unavailable
+      <button type="button" disabled title="Add a Telegram or download link in src/data/scenePacks.ts" className={`btn btn-glass ${sizeCls} ${className}`}>
+        <LinkIcon className="h-4 w-4" /> Add Telegram Link
       </button>
     );
   }
+
+  const buttonText = label ?? (telegram ? "Download on Telegram" : "Download");
 
   return (
     <a
@@ -34,7 +37,7 @@ export function DownloadButton({ pack, size = "md", className = "", label = "Dow
       onClick={() => recordDownload(pack.id)}
       className={`btn btn-primary ${sizeCls} ${className}`}
     >
-      <Download className="h-4 w-4" /> {label}
+      {telegram ? <TelegramIcon className="h-4 w-4" /> : <Download className="h-4 w-4" />} {buttonText}
     </a>
   );
 }

@@ -1,5 +1,14 @@
 import type { SVGProps } from "react";
 
+export function TelegramIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M21.5 4.5 2.8 11.7c-.8.3-.8 1.4 0 1.7l4.6 1.5 1.8 5.2c.2.6 1 .8 1.5.3l2.6-2.5 4.8 3.5c.6.4 1.4.1 1.6-.6l2.8-15.2c.2-.8-.6-1.5-1.4-1.1Z" />
+      <path d="M7.4 14.9 18.2 7.8" />
+    </svg>
+  );
+}
+
 export function InstagramIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>

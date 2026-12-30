@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, DatabaseZap, Inbox } from "lucide-react";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { AlertTriangle, Inbox } from "lucide-react";
 
 export function CardSkeletonGrid({ count = 8, className = "" }: { count?: number; className?: string }) {
   return (
@@ -41,24 +40,6 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry?: (
       {onRetry && (
         <button onClick={onRetry} className="btn btn-glass btn-sm mt-6">Try again</button>
       )}
-    </div>
-  );
-}
-
-/** Shown on public pages when Supabase env vars are missing (setup incomplete). */
-export function SetupNotice() {
-  if (isSupabaseConfigured) return null;
-  return (
-    <div className="glass mx-auto my-8 flex max-w-2xl items-start gap-4 rounded-3xl p-6" role="alert">
-      <DatabaseZap className="mt-1 h-6 w-6 shrink-0 text-gold" />
-      <div>
-        <h3 className="font-display text-lg font-semibold text-white">Backend not connected yet</h3>
-        <p className="mt-1 text-sm leading-relaxed text-white/60">
-          Set <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white">VITE_SUPABASE_URL</code> and{" "}
-          <code className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-white">VITE_SUPABASE_ANON_KEY</code> in your environment,
-          then redeploy. See the README for the 5-minute setup.
-        </p>
-      </div>
     </div>
   );
 }

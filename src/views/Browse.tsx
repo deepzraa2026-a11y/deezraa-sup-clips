@@ -6,8 +6,7 @@ import { useAsync } from "@/lib/useAsync";
 import { useSeo } from "@/lib/seo";
 import type { ScenePack, SortKey } from "@/lib/types";
 import { SceneCard } from "@/components/ui/SceneCard";
-import { CardSkeletonGrid, EmptyState, ErrorState, SetupNotice } from "@/components/ui/States";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { CardSkeletonGrid, EmptyState, ErrorState } from "@/components/ui/States";
 
 const PAGE_SIZE = 12;
 const SORTS: { value: SortKey; label: string }[] = [
@@ -32,7 +31,7 @@ export default function Browse() {
   const [items, setItems] = useState<ScenePack[]>([]);
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -69,7 +68,7 @@ export default function Browse() {
   const categoryId = activeCategory?.id ?? null;
   const unknownCategory = !!categorySlug && !!cats.data && !activeCategory;
   useEffect(() => {
-    if (!isSupabaseConfigured || !categoryReady) return;
+    if (!categoryReady) return;
     if (unknownCategory) {
       setItems([]);
       setCount(0);
@@ -182,9 +181,7 @@ export default function Browse() {
         )}
       </div>
 
-      <SetupNotice />
-
-      {!loading && !error && isSupabaseConfigured && (
+      {!loading && !error && (
         <p className="mb-5 px-1 text-sm text-white/45" aria-live="polite">
           {count} scene pack{count === 1 ? "" : "s"}
           {q && <> matching “{q}”</>}
@@ -192,10 +189,10 @@ export default function Browse() {
         </p>
       )}
 
-      {loading && isSupabaseConfigured && <CardSkeletonGrid count={8} />}
+      {loading && <CardSkeletonGrid count={8} />}
       {error && <ErrorState message={error} onRetry={() => setRetry((r) => r + 1)} />}
 
-      {!loading && !error && isSupabaseConfigured && items.length === 0 && (
+      {!loading && !error && items.length === 0 && (
         <EmptyState
           title={hasFilters ? "No scene packs found" : "No scene packs yet"}
           text={hasFilters ? "Try a different search term, category or sorting option." : "New scene packs will appear here as soon as they are published."}

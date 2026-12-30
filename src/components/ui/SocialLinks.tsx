@@ -1,8 +1,9 @@
 import { SOCIAL_LINKS } from "@/lib/social";
-import { InstagramIcon, YouTubeIcon } from "@/components/ui/Icons";
+import { InstagramIcon, TelegramIcon, YouTubeIcon } from "@/components/ui/Icons";
 
 export function SocialLinks({ className = "" }: { className?: string }) {
   const items = [
+    ...(SOCIAL_LINKS.telegram ? [{ label: "Telegram", href: SOCIAL_LINKS.telegram, Icon: TelegramIcon }] : []),
     { label: "Instagram", href: SOCIAL_LINKS.instagram, Icon: InstagramIcon },
     { label: "YouTube", href: SOCIAL_LINKS.youtube, Icon: YouTubeIcon },
   ];
